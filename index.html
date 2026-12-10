@@ -2,7 +2,7 @@
 /* Mode hosting luar: bila halaman TIDAK berjalan di Apps Script, google.script ditiru dengan fetch ke API Apps Script. */
 (function(){
 if(window.google&&window.google.script)return;
-var API_URL='GANTI_DENGAN_URL_EXEC_ANDA';
+var API_URL='https://script.google.com/macros/s/AKfycbxqvrGcbHdeER5XHhA_eu7ScC86bWYj3Befnj8JetYjw96Qo2phvmpbhFsi3JI0WgNQ7w/exec';
 function call(fn,args){return fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn:fn,args:args})})
  .then(function(r){return r.text()},function(){throw new Error('Tidak dapat terhubung ke server. Periksa koneksi internet Anda.')})
  .then(function(t){var j;try{j=JSON.parse(t)}catch(e){throw new Error('Server tidak mengembalikan data (izin skrip perlu disetujui ulang atau deployment belum versi terbaru). Hubungi Admin.')}
