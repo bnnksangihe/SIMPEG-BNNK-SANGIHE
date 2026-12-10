@@ -4,8 +4,9 @@
 if(window.google&&window.google.script)return;
 var API_URL='GANTI_DENGAN_URL_EXEC_ANDA';
 function call(fn,args){return fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn:fn,args:args})})
- .then(function(r){return r.json()},function(){throw new Error('Tidak dapat terhubung ke server. Periksa koneksi internet Anda.')})
- .then(function(j){if(!j||!j.ok)throw new Error((j&&j.error)||'Terjadi kesalahan pada server.');return j.v})}
+ .then(function(r){return r.text()},function(){throw new Error('Tidak dapat terhubung ke server. Periksa koneksi internet Anda.')})
+ .then(function(t){var j;try{j=JSON.parse(t)}catch(e){throw new Error('Server tidak mengembalikan data (izin skrip perlu disetujui ulang atau deployment belum versi terbaru). Hubungi Admin.')}
+ if(!j||!j.ok)throw new Error((j&&j.error)||'Terjadi kesalahan pada server.');return j.v})}
 function mk(sh,fh){return new Proxy({},{get:function(_,k){
  if(k==='withSuccessHandler')return function(h){return mk(h,fh)};
  if(k==='withFailureHandler')return function(h){return mk(sh,h)};
