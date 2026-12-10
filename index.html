@@ -208,7 +208,7 @@ function cTab(){
 const JABL=['KEPALA SUB BAGIAN','Plt. KEPALA SUB BAGIAN UMUM','KETUA TIM SEKSI REHABILITASI','KETUA TIM SEKSI P2M','KETUA TIM SEKSI PEMBERANTASAN'];
 function pilihJab(){const sv=$('fpjs').value,x=$('fpj');if(sv=='__x'){x.style.display='';x.value='';x.focus()}else{x.style.display='none';x.value=sv}}
 function pilihPej(){const o=$('fp').selectedOptions[0],j=o&&o.dataset.j?o.dataset.j:'',m=JABL.find(k=>k.toUpperCase()==j.trim().toUpperCase()),x=$('fpj'),sl=$('fpjs');
- if(m){sl.value=m;x.value=m;x.style.display='none'}else if(j){sl.value='__x';x.value=j;x.style.display=''}else{sl.value='';x.value='';x.style.display='none'}}
+ if(m){sl.value=m;x.value=m}else{sl.value='';x.value=''}x.style.display='none'}
 function toast(t,err){let w=document.getElementById('tst');if(!w){w=document.createElement('div');w.id='tst';w.setAttribute('role','status');w.style.cssText='position:fixed;left:50%;bottom:24px;transform:translateX(-50%);max-width:min(560px,92vw);padding:12px 18px;border-radius:10px;font-size:13px;line-height:1.45;z-index:120;box-shadow:0 10px 30px rgba(0,0,0,.35);color:#fff';document.body.appendChild(w)}w.style.background=err?'#b42f22':'#0b4f8a';w.textContent=t;w.style.display='block';clearTimeout(w._t);w._t=setTimeout(()=>{w.style.display='none'},err?9000:5500)}
 function rerender(){const y=window.scrollY;go(CUR[0],CUR[1]);window.scrollTo(0,y)}
 function muatUlang(){google.script.run.withSuccessHandler(r=>{if(!r||r.expired){window.__keluar('Sesi berakhir. Silakan masuk lagi.');return}Object.keys(D).forEach(k=>delete D[k]);Object.assign(D,r.data);hitung();rerender()}).withFailureHandler(e=>toast('Gagal memuat ulang data: '+e.message,true)).getApp(B.tok)}
