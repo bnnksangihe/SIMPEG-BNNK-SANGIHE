@@ -177,6 +177,29 @@ function wd(a,b){let n=0;for(let d=new Date(a+'T00:00:00Z'),e=new Date(b+'T00:00
 function masaKerja(t,ref){const a=P(t),b=ref?P(ref):new Date();if(!a||isNaN(a)||!b)return'';let m=(b.getFullYear()-a.getFullYear())*12+b.getMonth()-a.getMonth();if(b.getDate()<a.getDate())m--;return m<0?'':Math.floor(m/12)+' TAHUN '+(m%12)+' BULAN'}
 function infoSaldo(){const p=peg.find(q=>q.nip==$('fn').value);if(!p)return;$('fk').value=masaKerja(p.tmt,$('ftg').value);$('fsal').textContent='Cuti tahunan '+p.nama+': hak '+p.hak+' hari, terpakai '+p.pakai+', menunggu keputusan '+p.tunggu+' -> sisa '+p.sisa+' hari.'+(p.tmt?'':' TMT kerja belum terisi di sheet Pegawai; isi Masa kerja secara manual.');hitungHk()}
 function hitungHk(){const m=$('fm').value,e=$('fs').value,p=peg.find(q=>q.nip==$('fn').value);if(!(m&&e&&e>=m)){$('fl').value='';return}const h=wd(m,e);let t=h+' hari kerja (tanpa Sabtu, Minggu, libur nasional)';if(p&&/tahunan/i.test($('fj').value))t+=h>p.sisa?' - MELEBIHI SISA ('+p.sisa+' hari)':' - sisa setelah pengajuan: '+(p.sisa-h)+' hari';$('fl').value=t}
+const JENIS_K=['Cuti Tahunan','Cuti Besar','Cuti Sakit','Cuti Melahirkan','Cuti Karena Alasan Penting','Cuti Bersama','Cuti Di Luar Tanggungan Negara'];
+const STAT_K=[['Disetujui','Disetujui','ok'],['Ditangguhkan','Ditangguhkan','wa'],['Tidak Disetujui','Tidak Disetujui','er'],['(Belum Diputuskan)','(Belum Diputuskan)','pr'],['Dibatalkan','Dibatalkan','mu']];
+function kontrolBar(v){const W=560,H=330,L=44,R=14,T=14,B=120,pw=W-L-R,ph=H-T-B,mx=Math.max(1,...v.map(x=>x.n)),st=Math.max(1,Math.ceil(mx/5)),top=Math.ceil(mx/st)*st,bw=pw/v.length;
+ let g='';for(let t=0;t<=top;t+=st){const y=T+ph-ph*t/top;g+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" style="stroke:var(--bd)"/><text x="${L-8}" y="${y+4}" text-anchor="end" font-size="11" style="fill:var(--mu)">${t}</text>`}
+ v.forEach((x,i)=>{const bh=ph*x.n/top,cx=L+bw*i+bw/2,y=T+ph-bh;g+=(x.n?`<rect x="${cx-bw*.28}" y="${y}" width="${bw*.56}" height="${bh}" rx="3" style="fill:var(--pr)"><title>${esc(x.j)}: ${x.n}</title></rect><text x="${cx}" y="${y-5}" text-anchor="middle" font-size="11" font-weight="700" style="fill:var(--tx)">${x.n}</text>`:'')+`<text transform="translate(${cx+4},${T+ph+12}) rotate(-35)" text-anchor="end" font-size="11" style="fill:var(--mu)">${esc(x.j.replace(/^Cuti /,''))}</text>`});
+ return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block" role="img" aria-label="Jumlah pengajuan cuti disetujui per jenis">${g}</svg>`}
+function kontrolDonut(rows){const tot=rows.reduce((a,x)=>a+x.n,0),r=62,C=2*Math.PI*r;let off=0,g='';
+ if(!tot)g=`<circle cx="90" cy="90" r="${r}" fill="none" stroke-width="32" style="stroke:var(--bd)"/>`;
+ else rows.filter(x=>x.n).forEach(x=>{const len=C*x.n/tot;g+=`<circle cx="90" cy="90" r="${r}" fill="none" stroke-width="32" stroke-dasharray="${len} ${C-len}" stroke-dashoffset="${-off}" transform="rotate(-90 90 90)" style="stroke:var(--${x.c})"><title>${esc(x.s)}: ${x.n}</title></circle>`;off+=len});
+ const lg=rows.map(x=>`<div style="display:flex;align-items:center;gap:8px;font-size:13px"><span style="width:11px;height:11px;border-radius:3px;flex:none;background:var(--${x.c})"></span><span>${esc(x.s)}</span><b style="margin-left:auto;padding-left:14px">${x.n}</b></div>`).join('');
+ return `<div style="display:flex;align-items:center;gap:22px;flex-wrap:wrap;justify-content:center"><svg viewBox="0 0 180 180" style="width:180px;height:180px" role="img" aria-label="Distribusi status keputusan cuti">${g}<text x="90" y="88" text-anchor="middle" font-size="22" font-weight="800" style="fill:var(--tx)">${tot}</text><text x="90" y="106" text-anchor="middle" font-size="11" style="fill:var(--mu)">pengajuan</text></svg><div style="display:grid;gap:7px;min-width:190px">${lg}</div></div>`}
+function kontrolCuti(){const C=D.CUTI.filter(inThn),ok=C.filter(x=>x.status=='Disetujui');
+ const jn=JENIS_K.map(j=>{const a=ok.filter(x=>x.jenis==j),hr=a.filter(x=>x.satuan!='Bulan').reduce((s,x)=>s+(x.hk||0),0),bl=a.filter(x=>x.satuan=='Bulan').reduce((s,x)=>s+(x.jml||0),0);return{j,n:a.length,hr,bl}});
+ const sj=STAT_K.map(a=>({s:a[0],c:a[2],n:C.filter(x=>x.status==a[1]).length}));
+ const cnt=s=>(sj.find(x=>x.s==s)||{}).n||0;
+ const kp=[['Total Pegawai Terdaftar',D.PEG.length],['Total Pengajuan Cuti',C.length],['Disetujui',cnt('Disetujui')],['Ditangguhkan',cnt('Ditangguhkan')],['Tidak Disetujui',cnt('Tidak Disetujui')],['Belum Diputuskan',cnt('(Belum Diputuskan)')]];
+ const jam=x=>(x.hr||x.bl?[x.hr?x.hr+' hari':'',x.bl?x.bl+' bulan':''].filter(Boolean).join(' + '):'0');
+ return `<h2 style="margin-top:0">Kontrol Cuti Pegawai Tahun ${D.THN}</h2><div class="grid">${kp.map(a=>card(a[1],a[0])).join('')}</div>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;align-items:start"><div>
+<h2 style="margin-top:0">Rekap per jenis cuti (Disetujui)</h2><div class="w"><table><thead><tr><th>Jenis cuti</th><th>Pengajuan disetujui</th><th>Total hari / bulan terpakai</th></tr></thead><tbody>${jn.map(x=>`<tr><td>${esc(x.j)}</td><td>${x.n}</td><td>${jam(x)}</td></tr>`).join('')}</tbody></table></div>
+<h2>Rekap per status keputusan</h2><div class="w"><table><thead><tr><th>Status</th><th>Jumlah</th></tr></thead><tbody>${sj.map(x=>`<tr><td>${bg(x.s)}</td><td>${x.n}</td></tr>`).join('')}</tbody></table></div>
+<p class="note">Dihitung otomatis dari pengajuan yang tanggal mulainya pada tahun ${D.THN}. Hari = hari kerja (tanpa Sabtu, Minggu, dan libur nasional).</p></div>
+<div style="display:grid;gap:16px"><div class="card"><b>Jumlah pengajuan cuti disetujui per jenis</b>${kontrolBar(jn)}</div><div class="card"><b>Distribusi status keputusan cuti</b><div style="margin-top:12px">${kontrolDonut(sj)}</div></div></div></div>`}
 function cuti(){const mine=x=>ROLE!='Pegawai'||KEPME()||x.nip==ME,canDec=CANDEC(),self=D.PEG.find(p=>p.nip==ME);
 const cand=ROLE=='Admin'?peg.filter(p=>!KEP(p.jab)):(self&&!KEP(self.jab)?[self]:[]);
 const hariIni=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
@@ -196,8 +219,9 @@ ${ROLE=='Admin'?`<label>Pegawai<select id='fn' onchange='infoSaldo()'>${cand.map
 <label class='wide'>Jabatan pejabat langsung pada surat<select id='fpjs' onchange='pilihJab()'><option value=''>- pilih -</option>${JABL.map(j=>`<option value="${ea(j)}">${esc(j)}</option>`).join('')}<option value='__x'>Lainnya (ketik sendiri)</option></select><input id='fpj' style='display:none;margin-top:6px' placeholder='Ketik jabatan pejabat langsung'></label>
 </div><div class='note' id='fsal' style='margin-top:10px'></div><div class='bar' style='margin:10px 0 0'><button class='cp' id='fkirim' onclick='kirimCuti()'>Kirim pengajuan</button></div><div class='note' id='fmsg' style='margin-top:8px'>Tanggal pengajuan boleh diisi tanggal mundur. Nomor urut surat tetap berjalan, kode bulan mengikuti tanggal pengajuan. Setelah terkirim, surat tersimpan sebagai Google Doc dan dapat diunduh dari tabel di bawah.</div></div>`
 :(self&&KEP(self.jab)?`<div class='card note'>Kepala BNNK tidak mengajukan cuti melalui aplikasi ini. Gunakan tombol Setujui / Tolak pada pengajuan pegawai.</div>`:'');
-const nav=`<div class="bar" style="margin-bottom:14px">${[['Formulir','Formulir usulan cuti'],['Saldo','Saldo cuti'],['Daftar','Daftar pengajuan']].map(a=>`<button class="cp sm${CSUB==a[0]?'':' ol'}" onclick="cSub('${a[0]}')">${a[1]}</button>`).join('')}</div>`;
+const nav=`<div class="bar" style="margin-bottom:14px">${[['Formulir','Formulir usulan cuti'],['Saldo','Saldo cuti'],['Daftar','Daftar pengajuan'],...((ROLE!='Pegawai'||KEPME())?[['Kontrol','Dashboard kontrol']]:[])].map(a=>`<button class="cp sm${CSUB==a[0]?'':' ol'}" onclick="cSub('${a[0]}')">${a[1]}</button>`).join('')}</div>`;
 const nolib=!(D.LIBUR||[]).some(d=>String(d).startsWith(String(D.THN)));
+if(CSUB=='Kontrol'&&(ROLE!='Pegawai'||KEPME()))return nav+kontrolCuti();
 if(CSUB=='Formulir'){if(cand.length)setTimeout(infoSaldo,0);return nav+(nolib?`<div class="card note" style="margin-bottom:12px">Tanggal libur nasional ${D.THN} belum ada di sheet Libur, sehingga hari kerja dihitung tanpa libur nasional. Tambahkan di sheet Libur (kolom tanggal dan keterangan).</div>`:'')+(form||`<div class="card note">Formulir pengajuan tidak tersedia untuk akun ini.</div>`)}
 return nav+`<div class="bar"><input id="cq" placeholder="Cari nama / NIP${CSUB=='Daftar'?' / no. surat':''}…" value="${ea(CQ[CSUB])}" style="min-width:220px" oninput="cCari(this.value)"></div><div id="ctab">${cTab()}</div>`}
 let CSUB='Formulir',CPG={Saldo:1,Daftar:1},CQ={Saldo:'',Daftar:''};const PS=10;
@@ -400,7 +424,7 @@ function simpanHak(nip,rs){srv('setHakCuti',[nip,rs?'':$('h_v').value],r=>aksiSe
 
 let EXP=null;
 const barEks=()=>'<div class="bar nopr" style="margin:0 0 10px"><span class="sp"></span><button class="cp sm ol" onclick="ekspor()">Unduh Excel</button><button class="cp sm ol" onclick="window.print()">Cetak / PDF</button></div>';
-function tambahEks(k){if(['Dashboard','Alur Aplikasi','Pengaturan','Log Aktivitas'].includes(k))return;if(k=='Cuti'&&CSUB=='Saldo')return;if(!v.querySelector('table')&&!EXP)return;const h=v.querySelector('.ph');if(h)h.insertAdjacentHTML('afterend',barEks())}
+function tambahEks(k){if(['Dashboard','Alur Aplikasi','Pengaturan','Log Aktivitas'].includes(k))return;if(k=='Cuti'&&(CSUB=='Saldo'||CSUB=='Kontrol'))return;if(!v.querySelector('table')&&!EXP)return;const h=v.querySelector('.ph');if(h)h.insertAdjacentHTML('afterend',barEks())}
 function ekspor(){
  const t=document.createElement('table');
  if(EXP&&CUR[0]=='Cuti')t.innerHTML='<thead><tr>'+EXP.hd.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+EXP.rows.join('')+'</tbody>';
