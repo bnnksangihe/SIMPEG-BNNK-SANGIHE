@@ -188,13 +188,15 @@ function kontrolDonut(rows){const tot=rows.reduce((a,x)=>a+x.n,0),r=62,C=2*Math.
  else rows.filter(x=>x.n).forEach(x=>{const len=C*x.n/tot;g+=`<circle cx="90" cy="90" r="${r}" fill="none" stroke-width="32" stroke-dasharray="${len} ${C-len}" stroke-dashoffset="${-off}" transform="rotate(-90 90 90)" style="stroke:var(--${x.c})"><title>${esc(x.s)}: ${x.n}</title></circle>`;off+=len});
  const lg=rows.map(x=>`<div style="display:flex;align-items:center;gap:8px;font-size:13px"><span style="width:11px;height:11px;border-radius:3px;flex:none;background:var(--${x.c})"></span><span>${esc(x.s)}</span><b style="margin-left:auto;padding-left:14px">${x.n}</b></div>`).join('');
  return `<div style="display:flex;align-items:center;gap:22px;flex-wrap:wrap;justify-content:center"><svg viewBox="0 0 180 180" style="width:180px;height:180px" role="img" aria-label="Distribusi status keputusan cuti">${g}<text x="90" y="88" text-anchor="middle" font-size="22" font-weight="800" style="fill:var(--tx)">${tot}</text><text x="90" y="106" text-anchor="middle" font-size="11" style="fill:var(--mu)">pengajuan</text></svg><div style="display:grid;gap:7px;min-width:190px">${lg}</div></div>`}
-function kontrolCuti(){const C=D.CUTI.filter(inThn),ok=C.filter(x=>x.status=='Disetujui');
+function kontrolData(){const C=D.CUTI.filter(inThn),ok=C.filter(x=>x.status=='Disetujui');
  const jn=JENIS_K.map(j=>{const a=ok.filter(x=>x.jenis==j),hr=a.filter(x=>x.satuan!='Bulan').reduce((s,x)=>s+(x.hk||0),0),bl=a.filter(x=>x.satuan=='Bulan').reduce((s,x)=>s+(x.jml||0),0);return{j,n:a.length,hr,bl}});
  const sj=STAT_K.map(a=>({s:a[0],c:a[2],n:C.filter(x=>x.status==a[1]).length}));
  const cnt=s=>(sj.find(x=>x.s==s)||{}).n||0;
  const kp=[['Total Pegawai Terdaftar',D.PEG.length],['Total Pengajuan Cuti',C.length],['Disetujui',cnt('Disetujui')],['Ditangguhkan',cnt('Ditangguhkan')],['Tidak Disetujui',cnt('Tidak Disetujui')],['Belum Diputuskan',cnt('(Belum Diputuskan)')]];
- const jam=x=>(x.hr||x.bl?[x.hr?x.hr+' hari':'',x.bl?x.bl+' bulan':''].filter(Boolean).join(' + '):'0');
- return `<h2 style="margin-top:0">Kontrol Cuti Pegawai Tahun ${D.THN}</h2><div class="grid">${kp.map(a=>card(a[1],a[0])).join('')}</div>
+ return{jn,sj,kp}}
+const jamK=x=>(x.hr||x.bl?[x.hr?x.hr+' hari':'',x.bl?x.bl+' bulan':''].filter(Boolean).join(' + '):'0');
+function kontrolCuti(){const {jn,sj,kp}=kontrolData(),jam=jamK;
+ return `<div class="bar" style="margin:0 0 10px"><span class="note">Dashboard kontrol cuti pegawai tahun ${D.THN}:</span><span class="sp"></span><button class="cp sm" onclick="kontrolPdf()">Unduh PDF</button><button class="cp sm ol" onclick="kontrolXlsx()">Unduh Excel</button></div><h2 style="margin-top:0">Kontrol Cuti Pegawai Tahun ${D.THN}</h2><div class="grid">${kp.map(a=>card(a[1],a[0])).join('')}</div>
 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;align-items:start"><div>
 <h2 style="margin-top:0">Rekap per jenis cuti (Disetujui)</h2><div class="w"><table><thead><tr><th>Jenis cuti</th><th>Pengajuan disetujui</th><th>Total hari / bulan terpakai</th></tr></thead><tbody>${jn.map(x=>`<tr><td>${esc(x.j)}</td><td>${x.n}</td><td>${jam(x)}</td></tr>`).join('')}</tbody></table></div>
 <h2>Rekap per status keputusan</h2><div class="w"><table><thead><tr><th>Status</th><th>Jumlah</th></tr></thead><tbody>${sj.map(x=>`<tr><td>${bg(x.s)}</td><td>${x.n}</td></tr>`).join('')}</tbody></table></div>
@@ -204,7 +206,7 @@ function cuti(){const mine=x=>ROLE!='Pegawai'||KEPME()||x.nip==ME,canDec=CANDEC(
 const cand=ROLE=='Admin'?peg.filter(p=>!KEP(p.jab)):(self&&!KEP(self.jab)?[self]:[]);
 const hariIni=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
 const form=cand.length?`<h2>Formulir pengajuan cuti</h2><div class='card'><div class='fg'>
-${ROLE=='Admin'?`<label>Pegawai<select id='fn' onchange='infoSaldo()'>${cand.map(p=>`<option value='${p.nip}'>${esc(p.nama)}</option>`).join('')}</select></label>`:`<label>Pegawai<input value='${esc(cand[0].nama)}' disabled><input type='hidden' id='fn' value='${cand[0].nip}'></label>`}
+${ROLE=='Admin'?`<label>Pegawai<select id='fn' onchange='infoSaldo();aturPejabat()'>${cand.map(p=>`<option value='${p.nip}'>${esc(p.nama)}</option>`).join('')}</select></label>`:`<label>Pegawai<input value='${esc(cand[0].nama)}' disabled><input type='hidden' id='fn' value='${cand[0].nip}'></label>`}
 <label>Jenis cuti<select id='fj' onchange='hitungHk()'>${JN.map(j=>`<option>${j}</option>`).join('')}</select></label>
 <label>Tanggal pengajuan (tanggal surat)<input type='date' id='ftg' value='${hariIni}' max='${hariIni}' onchange='infoSaldo()'></label>
 <label>Tanggal mulai cuti<input type='date' id='fm' onchange='hitungHk()'></label>
@@ -217,12 +219,13 @@ ${ROLE=='Admin'?`<label>Pegawai<select id='fn' onchange='infoSaldo()'>${cand.map
 <label>No. telepon<input id='ft' inputmode='tel'></label>
 <label>Pejabat langsung (pertimbangan)<select id='fp' onchange='pilihPej()'><option value=''>- pilih -</option>${D.PEJ.filter(p=>!KEP(p.jab)).map(p=>`<option value='${p.nip}' data-j='${esc(p.jab)}'>${esc(p.nama)}</option>`).join('')}</select></label>
 <label class='wide'>Jabatan pejabat langsung pada surat<select id='fpjs' onchange='pilihJab()'><option value=''>- pilih -</option>${JABL.map(j=>`<option value="${ea(j)}">${esc(j)}</option>`).join('')}<option value='__x'>Lainnya (ketik sendiri)</option></select><input id='fpj' style='display:none;margin-top:6px' placeholder='Ketik jabatan pejabat langsung'></label>
+<div class='note wide' id='fpinfo' style='display:none;grid-column:1/-1'></div>
 </div><div class='note' id='fsal' style='margin-top:10px'></div><div class='bar' style='margin:10px 0 0'><button class='cp' id='fkirim' onclick='kirimCuti()'>Kirim pengajuan</button></div><div class='note' id='fmsg' style='margin-top:8px'>Tanggal pengajuan boleh diisi tanggal mundur. Nomor urut surat tetap berjalan, kode bulan mengikuti tanggal pengajuan. Setelah terkirim, surat tersimpan sebagai Google Doc dan dapat diunduh dari tabel di bawah.</div></div>`
-:(self&&KEP(self.jab)?`<div class='card note'>Kepala BNNK tidak mengajukan cuti melalui aplikasi ini. Gunakan tombol Setujui / Tolak pada pengajuan pegawai.</div>`:'');
+:(self&&KEP(self.jab)?`<div class='card note'>Kepala BNNK Kepulauan Sangihe tidak mengajukan cuti melalui aplikasi ini; pengajuan cuti Kepala dilakukan melalui Kepala BNNP Sulawesi Utara. Gunakan tombol Setujui / Tolak pada pengajuan pegawai.</div>`:'');
 const nav=`<div class="bar" style="margin-bottom:14px">${[['Formulir','Formulir usulan cuti'],['Saldo','Saldo cuti'],['Daftar','Daftar pengajuan'],...((ROLE!='Pegawai'||KEPME())?[['Kontrol','Dashboard kontrol']]:[])].map(a=>`<button class="cp sm${CSUB==a[0]?'':' ol'}" onclick="cSub('${a[0]}')">${a[1]}</button>`).join('')}</div>`;
 const nolib=!(D.LIBUR||[]).some(d=>String(d).startsWith(String(D.THN)));
 if(CSUB=='Kontrol'&&(ROLE!='Pegawai'||KEPME()))return nav+kontrolCuti();
-if(CSUB=='Formulir'){if(cand.length)setTimeout(infoSaldo,0);return nav+(nolib?`<div class="card note" style="margin-bottom:12px">Tanggal libur nasional ${D.THN} belum ada di sheet Libur, sehingga hari kerja dihitung tanpa libur nasional. Tambahkan di sheet Libur (kolom tanggal dan keterangan).</div>`:'')+(form||`<div class="card note">Formulir pengajuan tidak tersedia untuk akun ini.</div>`)}
+if(CSUB=='Formulir'){if(cand.length)setTimeout(()=>{infoSaldo();aturPejabat()},0);return nav+(nolib?`<div class="card note" style="margin-bottom:12px">Tanggal libur nasional ${D.THN} belum ada di sheet Libur, sehingga hari kerja dihitung tanpa libur nasional. Tambahkan di sheet Libur (kolom tanggal dan keterangan).</div>`:'')+(form||`<div class="card note">Formulir pengajuan tidak tersedia untuk akun ini.</div>`)}
 return nav+`<div class="bar"><input id="cq" placeholder="Cari nama / NIP${CSUB=='Daftar'?' / no. surat':''}…" value="${ea(CQ[CSUB])}" style="min-width:220px" oninput="cCari(this.value)"></div><div id="ctab">${cTab()}</div>`}
 let CSUB='Formulir',CPG={Saldo:1,Daftar:1},CQ={Saldo:'',Daftar:''};const PS=10;
 const mineF=x=>ROLE!='Pegawai'||KEPME()||x.nip==ME;
@@ -238,6 +241,11 @@ function cTab(){
 const JABL=['KEPALA SUB BAGIAN UMUM','Plt. KEPALA SUB BAGIAN UMUM','KETUA TIM SEKSI REHABILITASI','KETUA TIM SEKSI P2M','KETUA TIM SEKSI PEMBERANTASAN'];
 function pilihUnit(){const sv=$('fus').value,x=$('fu');if(sv=='__x'){x.style.display='';x.value='';x.focus()}else{x.style.display='none';x.value=sv}}
 function pilihJab(){const sv=$('fpjs').value,x=$('fpj');if(sv=='__x'){x.style.display='';x.value='';x.focus()}else{x.style.display='none';x.value=sv}}
+const peranNip=nip=>nip==ME?ROLE:(((D.USERS||[]).find(u=>u.nip==nip)||{}).peran||'');
+function kepalaInfo(){const p=D.PEJ.find(q=>KEP(q.jab)),c=D.CFG||{};return{nip:p?p.nip:(c.kepala_nip||''),nama:p?p.nama:(c.kepala_nama||''),jab:c.kepala_jabatan||(p?p.jab:'')}}
+function aturPejabat(){const fp=$('fp'),inf=$('fpinfo');if(!fp||!inf||!$('fn'))return;const at=peranNip($('fn').value)=='Atasan',k=kepalaInfo(),sh=v=>{fp.parentElement.style.display=v?'':'none';$('fpjs').parentElement.style.display=v?'':'none'};let ko=fp.querySelector('option[data-kep]');
+ if(at){if(!ko){ko=document.createElement('option');ko.dataset.kep='1';fp.appendChild(ko)}ko.value=k.nip;ko.dataset.j=k.jab;ko.textContent=k.nama;fp.value=k.nip;$('fpj').value=k.jab;sh(false);inf.style.display='';inf.textContent='Pejabat langsung (pertimbangan): '+k.nama+(k.jab?' - '+k.jab:'')+'. Untuk peran Atasan, pejabat langsung otomatis Kepala BNNK Kepulauan Sangihe.'}
+ else if(ko){ko.remove();fp.value='';$('fpjs').value='';$('fpj').value='';$('fpj').style.display='none';sh(true);inf.style.display='none'}}
 function pilihPej(){const o=$('fp').selectedOptions[0],j=o&&o.dataset.j?o.dataset.j:'',m=JABL.find(k=>k.toUpperCase()==j.trim().toUpperCase()),x=$('fpj'),sl=$('fpjs');
  if(m){sl.value=m;x.value=m}else{sl.value='';x.value=''}x.style.display='none'}
 function toast(t,err){let w=document.getElementById('tst');if(!w){w=document.createElement('div');w.id='tst';w.setAttribute('role','status');w.style.cssText='position:fixed;left:50%;bottom:24px;transform:translateX(-50%);max-width:min(560px,92vw);padding:12px 18px;border-radius:10px;font-size:13px;line-height:1.45;z-index:120;box-shadow:0 10px 30px rgba(0,0,0,.35);color:#fff';document.body.appendChild(w)}w.style.background=err?'#b42f22':'#0b4f8a';w.textContent=t;w.style.display='block';clearTimeout(w._t);w._t=setTimeout(()=>{w.style.display='none'},err?9000:5500)}
@@ -469,6 +477,39 @@ async function rekapPdf(){try{toast('Menyiapkan file PDF...');await lib('https:/
   didParseCell(x){if(x.section=='body'&&x.row.index==L){x.cell.styles.fontStyle='bold';x.cell.styles.fillColor=[220,230,242]}}});
  const np=d.internal.getNumberOfPages();for(let i=1;i<=np;i++){d.setPage(i);d.setFont('helvetica','normal');d.setFontSize(7);d.text('Halaman '+i+' dari '+np,289,204,{align:'right'});d.text('Rekap cuti '+D.THN,8,204)}
  d.save('Rekapitulasi_Sisa_Cuti_'+D.THN+'.pdf');toast('File PDF diunduh.')}catch(e){toast('Gagal membuat PDF: '+e.message,true)}}
+const KOL_K={ok:[30,132,73],wa:[217,119,6],er:[180,47,34],pr:[47,117,181],mu:[120,130,140]};
+async function kontrolPdf(){try{toast('Menyiapkan file PDF...');await lib('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',()=>window.jspdf);await lib('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js',()=>window.jspdf&&new window.jspdf.jsPDF().autoTable);
+ const {jn,sj,kp}=kontrolData(),d=new window.jspdf.jsPDF({orientation:'portrait',unit:'mm',format:'a4'}),M=14,W=182;
+ d.setFillColor(11,79,138);d.rect(M,10,W,9,'F');d.setTextColor(255);d.setFont('helvetica','bold');d.setFontSize(10);d.text('DASHBOARD KONTROL CUTI PEGAWAI TAHUN '+D.THN+' - BNNK KEPULAUAN SANGIHE',105,16,{align:'center'});d.setTextColor(0);
+ const hd={fillColor:[47,117,181],textColor:255,halign:'center',fontStyle:'bold',fontSize:8.5},base={font:'helvetica',lineColor:[150,160,170],lineWidth:.15,cellPadding:1.8,valign:'middle'};
+ d.autoTable({head:[kp.map(x=>x[0])],body:[kp.map(x=>String(x[1]))],startY:24,theme:'grid',margin:{left:M,right:M},styles:{...base,halign:'center'},headStyles:hd,bodyStyles:{fontSize:15,fontStyle:'bold',textColor:[11,79,138],cellPadding:3}});
+ let y=d.lastAutoTable.finalY+8;d.setFont('helvetica','bold');d.setFontSize(10);d.setTextColor(11,79,138);d.text('Rekap per Jenis Cuti (Disetujui)',M,y);d.setTextColor(0);
+ d.autoTable({head:[['Jenis Cuti','Jumlah Pengajuan Disetujui','Total Hari/Bulan Terpakai']],body:jn.map(x=>[x.j,String(x.n),jamK(x)]),startY:y+2,theme:'grid',margin:{left:M,right:M},tableWidth:120,styles:{...base,fontSize:8.5},headStyles:hd,columnStyles:{0:{cellWidth:60},1:{halign:'center',cellWidth:30},2:{halign:'center',cellWidth:30}}});
+ y=d.lastAutoTable.finalY+8;d.setFont('helvetica','bold');d.setFontSize(10);d.setTextColor(11,79,138);d.text('Rekap per Status Keputusan',M,y);d.setTextColor(0);
+ d.autoTable({head:[['Status','Jumlah']],body:sj.map(x=>[x.s,String(x.n)]),startY:y+2,theme:'grid',margin:{left:M,right:M},tableWidth:90,styles:{...base,fontSize:8.5},headStyles:hd,columnStyles:{0:{cellWidth:60},1:{halign:'center',cellWidth:30}}});
+ y=d.lastAutoTable.finalY+10;if(y+95>285){d.addPage();y=16}
+ d.setFont('helvetica','bold');d.setFontSize(10);d.setTextColor(11,79,138);d.text('Jumlah Pengajuan Cuti Disetujui per Jenis',M,y);d.setTextColor(0);y+=5;
+ const mx=Math.max(1,...jn.map(x=>x.n)),bx=M+62,bw=W-62-10;d.setFontSize(8.5);
+ jn.forEach((x,i)=>{const yy=y+i*7.5;d.setFont('helvetica','normal');d.text(x.j,M,yy+4.6);d.setDrawColor(210);d.setFillColor(238,242,247);d.rect(bx,yy,bw,5.5,'F');if(x.n){d.setFillColor(47,117,181);d.rect(bx,yy,bw*x.n/mx,5.5,'F')}d.setFont('helvetica','bold');d.text(String(x.n),bx+bw+2,yy+4.6)});
+ y+=jn.length*7.5+8;d.setFont('helvetica','bold');d.setFontSize(10);d.setTextColor(11,79,138);d.text('Distribusi Status Keputusan Cuti',M,y);d.setTextColor(0);y+=5;
+ const tot=sj.reduce((a,x)=>a+x.n,0);let cx=M;d.setFillColor(238,242,247);d.rect(M,y,W,7,'F');
+ if(tot)sj.filter(x=>x.n).forEach(x=>{const w=W*x.n/tot,k=KOL_K[x.c];d.setFillColor(k[0],k[1],k[2]);d.rect(cx,y,w,7,'F');cx+=w});
+ y+=13;d.setFontSize(8.5);sj.forEach((x,i)=>{const k=KOL_K[x.c],xx=M+(i%3)*61,yy=y+Math.floor(i/3)*6;d.setFillColor(k[0],k[1],k[2]);d.rect(xx,yy-3,3.5,3.5,'F');d.setFont('helvetica','normal');d.text(x.s+': '+x.n+(tot?' ('+Math.round(100*x.n/tot)+'%)':''),xx+5.5,yy)});
+ const np=d.internal.getNumberOfPages();for(let i=1;i<=np;i++){d.setPage(i);d.setFont('helvetica','normal');d.setFontSize(7);d.setTextColor(110);d.text('Dicetak '+fd(T)+' - dihitung otomatis dari data SIMPEG',M,291);d.text('Halaman '+i+' dari '+np,M+W,291,{align:'right'})}
+ d.save('Dashboard_Kontrol_Cuti_'+D.THN+'.pdf');toast('File PDF diunduh.')}catch(e){toast('Gagal membuat PDF: '+e.message,true)}}
+async function kontrolXlsx(){try{toast('Menyiapkan file Excel...');await lib('https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js',()=>window.ExcelJS);
+ const {jn,sj,kp}=kontrolData(),wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('Kontrol Cuti '+D.THN,{pageSetup:{paperSize:9,orientation:'portrait',fitToPage:true,fitToWidth:1,fitToHeight:0}});
+ ws.columns=[32,24,28,22,22,22].map(w=>({width:w}));
+ const th={style:'thin',color:{argb:'FF8896A5'}},bd={top:th,left:th,bottom:th,right:th},fill=c=>({type:'pattern',pattern:'solid',fgColor:{argb:c}});
+ ws.mergeCells(1,1,1,6);const t=ws.getCell(1,1);t.value='DASHBOARD KONTROL CUTI PEGAWAI TAHUN '+D.THN+' - BNNK KEPULAUAN SANGIHE';t.font={name:'Arial',size:13,bold:true,color:{argb:'FFFFFFFF'}};t.fill=fill('FF0B4F8A');t.alignment={horizontal:'center',vertical:'middle'};ws.getRow(1).height=26;
+ const head=(r,arr)=>{arr.forEach((x,i)=>{const c=ws.getRow(r).getCell(i+1);c.value=x;c.font={name:'Arial',size:10,bold:true,color:{argb:'FFFFFFFF'}};c.fill=fill('FF2F75B5');c.border=bd;c.alignment={horizontal:'center',vertical:'middle',wrapText:true}})};
+ const body=(r,arr,left)=>{arr.forEach((x,i)=>{const c=ws.getRow(r).getCell(i+1);c.value=x;c.font={name:'Arial',size:10};c.border=bd;c.alignment={horizontal:(i==0&&left)?'left':'center',vertical:'middle'}})};
+ head(3,kp.map(x=>x[0]));ws.getRow(3).height=34;kp.forEach((x,i)=>{const c=ws.getRow(4).getCell(i+1);c.value=x[1];c.font={name:'Arial',size:16,bold:true,color:{argb:'FF0B4F8A'}};c.border=bd;c.alignment={horizontal:'center',vertical:'middle'}});ws.getRow(4).height=30;
+ let r=6;const sec=(txt)=>{const c=ws.getRow(r).getCell(1);c.value=txt;c.font={name:'Arial',size:11,bold:true,color:{argb:'FF0B4F8A'}};r++};
+ sec('Rekap per Jenis Cuti (Disetujui)');head(r,['Jenis Cuti','Jumlah Pengajuan Disetujui','Total Hari/Bulan Terpakai']);ws.getRow(r).height=32;r++;jn.forEach(x=>{body(r,[x.j,x.n,jamK(x)],true);r++});
+ r++;sec('Rekap per Status Keputusan');head(r,['Status','Jumlah']);r++;sj.forEach(x=>{body(r,[x.s,x.n],true);r++});
+ r++;const n=ws.getRow(r).getCell(1);n.value='Dihitung otomatis dari data SIMPEG pada '+fd(T)+'. Hari = hari kerja (tanpa Sabtu, Minggu, dan libur nasional).';n.font={name:'Arial',size:9,italic:true};
+ unduhBlob(new Blob([await wb.xlsx.writeBuffer()],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),'Dashboard_Kontrol_Cuti_'+D.THN+'.xlsx');toast('File Excel diunduh.')}catch(e){toast('Gagal membuat Excel: '+e.message,true)}}
 function kirimPeringatan(){toast('Mengirim peringatan...');google.script.run.withSuccessHandler(r=>toast(r.msg)).withFailureHandler(e=>toast(e.message,true)).kirimPeringatanSekarang(B.tok)}
 function logAkt(){
  setTimeout(()=>google.script.run.withSuccessHandler(r=>{const b=document.getElementById('lgb');if(b)b.innerHTML=(r.rows||[]).map(x=>'<tr>'+x.map(c=>'<td>'+esc(c)+'</td>').join('')+'</tr>').join('')||'<tr><td colspan="7">Belum ada catatan.</td></tr>'}).withFailureHandler(e=>{const b=document.getElementById('lgb');if(b)b.innerHTML='<tr><td colspan="7">'+esc(e.message)+'</td></tr>'}).getLog(B.tok),0);
