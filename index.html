@@ -1,4 +1,26 @@
-<!DOCTYPE html><html lang="id" data-theme="light"><head><base target="_top"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>SIMPEG BNNK Sangihe</title>
+<!DOCTYPE html><html lang="id" data-theme="light"><head><base target="_top"><script src="config.js"></script>
+<script>
+/* Jembatan GitHub Pages -> Google Apps Script (menggantikan google.script.*) */
+(function(){
+var API=window.SIMPEG_API;
+function call(fn,args){
+ if(!API)return Promise.reject(new Error('config.js belum terbaca / SIMPEG_API kosong.'));
+ return fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn:fn,args:args})})
+ .then(function(r){return r.text()})
+ .then(function(t){var j;try{j=JSON.parse(t)}catch(e){throw new Error('Server Apps Script tidak membalas JSON. Pastikan doPost sudah ada dan deployment diperbarui (akses: Anyone).')}
+  if(j.error)throw new Error(j.error);return j.result})}
+function mk(ok,fail){return new Proxy({},{get:function(t,fn){
+ if(fn==='withSuccessHandler')return function(f){return mk(f,fail)};
+ if(fn==='withFailureHandler')return function(f){return mk(ok,f)};
+ return function(){var a=Array.prototype.slice.call(arguments);
+  call(fn,a).then(function(r){if(ok)ok(r)},function(e){if(fail)fail(e);else console.error(e)})}}})}
+function getT(){try{return sessionStorage.getItem('simpeg_t')}catch(e){return null}}
+window.google={script:{run:mk(),
+ history:{replace:function(s,p){try{if(p&&p.t)sessionStorage.setItem('simpeg_t',p.t);else sessionStorage.removeItem('simpeg_t')}catch(e){}}},
+ url:{getLocation:function(cb){cb({parameter:{t:getT()||undefined}})}}}};
+})();
+</script>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>SIMPEG BNNK Sangihe</title>
 <script>window.addEventListener('error',function(e){var v=document.getElementById('v');if(!v)return;var ln='';try{var a=document.getElementById('app');if(a&&e.lineno){ln=(a.textContent.split('\n')[e.lineno-1]||'');var c=e.colno||0;ln=ln.slice(Math.max(0,c-90),c+90)}}catch(x){}
 var box=document.createElement('div');box.className='card';box.style.borderTop='3px solid #b42f22';var b=document.createElement('b');b.textContent='Terjadi kesalahan pada aplikasi.';box.appendChild(b);var p=document.createElement('div');p.textContent=e.message+' (baris '+e.lineno+', kolom '+e.colno+')';box.appendChild(p);if(ln){var k=document.createElement('code');k.style.cssText='display:block;margin-top:8px;font-size:11px;word-break:break-all';k.textContent=ln;box.appendChild(k)}var n=document.createElement('div');n.className='note';n.textContent='Kirim tangkapan layar ini ke pengembang.';box.appendChild(n);v.innerHTML='';v.appendChild(box)});</script>
 <script>function setTheme(t){document.documentElement.setAttribute('data-theme',t);try{localStorage.setItem('th',t)}catch(e){}var b=document.getElementById('tg');if(b)b.textContent=t=='dark'?'\u2600 Terang':'\u263E Gelap'}
